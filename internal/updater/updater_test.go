@@ -48,18 +48,31 @@ func TestCoreAssetPicksCurrentPlatform(t *testing.T) {
 	}
 }
 
+// TestGeoAssets: the full geoip is picked over lite, and both come back under
+// the names they are installed as — the names installGeo insists on.
 func TestGeoAssets(t *testing.T) {
 	r := Release{Assets: []Asset{
-		{Name: geoipName, URL: "ip"},
-		{Name: geositeName, URL: "site"},
-		{Name: "Xray-linux-64.zip", URL: "core"},
+		{Name: "geoip-lite.dat", URL: "lite"},
+		{Name: "geoip-full.dat", URL: "ip"},
+		{Name: "geoip-full.dat.sha256sum", URL: "ip-sum"},
+		{Name: "geosite-expand.dat", URL: "expand"},
+		{Name: "geosite.dat", URL: "site"},
+		{Name: "geosite.dat.gz", URL: "site-gz"},
 	}}
 	ip, site, ok := GeoAssets(r)
 	if !ok || ip.URL != "ip" || site.URL != "site" {
-		t.Fatalf("GeoAssets = %q,%q,%v", ip.URL, site.URL, ok)
+		t.Fatalf("GeoAssets = %q,%q,%v; want the full geoip and the plain geosite", ip.URL, site.URL, ok)
+	}
+	if ip.Name != geoipName || site.Name != geositeName {
+		t.Errorf("GeoAssets names = %q,%q; want %q,%q", ip.Name, site.Name, geoipName, geositeName)
 	}
 
-	if _, _, ok := GeoAssets(Release{Assets: []Asset{{Name: geoipName, URL: "ip"}}}); ok {
+	// A release with Loyalsoldier's layout (plain geoip.dat) is not ours: no full
+	// geoip, nothing installed.
+	if _, _, ok := GeoAssets(Release{Assets: []Asset{{Name: "geoip.dat", URL: "ip"}, {Name: "geosite.dat", URL: "site"}}}); ok {
+		t.Error("GeoAssets ok without geoip-full.dat")
+	}
+	if _, _, ok := GeoAssets(Release{Assets: []Asset{{Name: "geoip-full.dat", URL: "ip"}}}); ok {
 		t.Error("GeoAssets ok with geosite missing")
 	}
 }

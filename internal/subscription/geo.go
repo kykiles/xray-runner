@@ -4,7 +4,7 @@ package subscription
 // "routing" response header carries happ://routing/add/<base64 json>, and inside
 // it the URLs of the geosite.dat/geoip.dat whose lists the rules name —
 // geosite:torrent, geosite:twitch-ads, geosite:whitelist, geoip:direct, none of
-// which exist in the Loyalsoldier build we install. Point xray at the panel's
+// which exist in the XTLS/Xray-rules-dat build we install. Point xray at the panel's
 // databases and its rules work as written; without them xray refuses the whole
 // config over the first name it cannot resolve.
 

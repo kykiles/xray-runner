@@ -221,7 +221,7 @@ func (m updateModel) onGeoRelease(msg geoReleaseMsg) (tea.Model, tea.Cmd) {
 	}
 	ip, site, ok := updater.GeoAssets(msg.release)
 	if !ok {
-		m.fail(fmt.Errorf("в последнем релизе нет geoip.dat/geosite.dat"))
+		m.fail(fmt.Errorf("в последнем релизе гео-баз нет geoip-full.dat/geosite.dat"))
 		return m, nil
 	}
 	// Task #4: the same release is already on disk — re-entering the screen and

@@ -43,15 +43,27 @@ const (
 
 // CoreRepo is the official xray-core repository; its releases carry the core zip
 // per OS/arch. GeoRepo is where the geoip.dat / geosite.dat databases are
-// published — the core releases no longer ship them.
+// published: the core's own project, whose builds the core zips carry since
+// 26.10 (XTLS/Xray-core#7185). Its geosite has the Russian lists —
+// blocked-in-ru, refilter, located-in-ru — that Loyalsoldier's never had.
 const (
 	CoreRepo = "XTLS/Xray-core"
-	GeoRepo  = "Loyalsoldier/v2ray-rules-dat"
+	GeoRepo  = "XTLS/Xray-rules-dat"
 )
 
+// The names the databases are installed under, which is where xray reads them.
 const (
 	geoipName   = "geoip.dat"
 	geositeName = "geosite.dat"
+)
+
+// The release assets installed under those names. geoip-full, not the
+// geoip-lite the core zips carry: lite keeps only ru, cn, ir and a few services,
+// so a rule naming geoip:us or geoip:de — which worked with Loyalsoldier's —
+// would make xray refuse the config.
+const (
+	geoipAsset   = "geoip-full.dat"
+	geositeAsset = "geosite.dat"
 )
 
 // Asset is one downloadable file attached to a release.
@@ -405,14 +417,18 @@ func CoreAsset(r Release) (Asset, bool) {
 	return Asset{}, false
 }
 
-// GeoAssets returns the geoip.dat and geosite.dat assets of the release.
+// GeoAssets returns the release's databases, named for where they are
+// installed: geoip-full.dat comes back as geoip.dat. The checksum is still
+// fetched next to the asset's own URL, so the rename changes nothing there.
 func GeoAssets(r Release) (geoip, geosite Asset, ok bool) {
 	for _, a := range r.Assets {
 		switch a.Name {
-		case geoipName:
+		case geoipAsset:
 			geoip = a
-		case geositeName:
+			geoip.Name = geoipName
+		case geositeAsset:
 			geosite = a
+			geosite.Name = geositeName
 		}
 	}
 	return geoip, geosite, geoip.URL != "" && geosite.URL != ""

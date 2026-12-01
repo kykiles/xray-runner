@@ -3,6 +3,10 @@ set -euo pipefail
 
 # === Config ===
 XRAY_REPO="github.com/XTLS/Xray-core"
+# The geo databases the bundle ships: the same release the update screen
+# installs from (updater.GeoRepo), full geoip rather than the lite one the core
+# zip carries, so a bundle and an update hold the same lists.
+GEO_URL="https://github.com/XTLS/Xray-rules-dat/releases/latest/download"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The bundled core is xray.MinVersion: one number for what a bundle ships and
 # what TUN and split demand. Not releases/latest — every v26 is a pre-release,
@@ -62,15 +66,29 @@ else
     fi
     unzip -o "$TMP_DIR/$XRAY_ZIP" -d "$TMP_DIR/extract"
     cp "$TMP_DIR/extract/$XRAY_BIN" "$BIN_DIR/"
-    # Extract assets from zip
-    [ -f "$TMP_DIR/extract/geoip.dat" ] && cp "$TMP_DIR/extract/geoip.dat" "$BIN_DIR/"
-    [ -f "$TMP_DIR/extract/geosite.dat" ] && cp "$TMP_DIR/extract/geosite.dat" "$BIN_DIR/"
     [ "$GOOS" = "windows" ] && [ -f "$TMP_DIR/extract/wintun.dll" ] && cp "$TMP_DIR/extract/wintun.dll" "$BIN_DIR/"
 fi
 
+# === Geo databases ===
+# Always downloaded and checked against the .sha256sum published beside each:
+# never the core zip's copy, nor whatever older pair sits in the repo.
+GEO_TMP="$(mktemp -d)"
+trap 'rm -rf "${TMP_DIR:-}" "$GEO_TMP"' EXIT
+for pair in "geoip-full.dat geoip.dat" "geosite.dat geosite.dat"; do
+    read -r asset target <<<"$pair"
+    echo "==> Downloading $asset as $target..."
+    curl -fL -o "$GEO_TMP/$asset" "$GEO_URL/$asset"
+    curl -fL -o "$GEO_TMP/$asset.sha256sum" "$GEO_URL/$asset.sha256sum"
+    WANT_SHA="$(awk 'NR==1 {print $1}' "$GEO_TMP/$asset.sha256sum")"
+    GOT_SHA="$(sha256sum "$GEO_TMP/$asset" | cut -d' ' -f1)"
+    if [ -z "$WANT_SHA" ] || [ "$WANT_SHA" != "$GOT_SHA" ]; then
+        echo "SHA256 mismatch for $asset: .sha256sum says '$WANT_SHA', file is '$GOT_SHA'"
+        exit 1
+    fi
+    cp "$GEO_TMP/$asset" "$BIN_DIR/$target"
+done
+
 # === Copy assets (from repo if not already from zip) ===
-[ ! -f "$BIN_DIR/geoip.dat" ] && [ -f geoip.dat ] && cp geoip.dat "$BIN_DIR/"
-[ ! -f "$BIN_DIR/geosite.dat" ] && [ -f geosite.dat ] && cp geosite.dat "$BIN_DIR/"
 [ "$GOOS" = "windows" ] && [ ! -f "$BIN_DIR/wintun.dll" ] && [ -f wintun.dll ] && cp wintun.dll "$BIN_DIR/"
 # template.json is embedded in the binary; a copy next to the app is optional.
 
