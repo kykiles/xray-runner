@@ -62,8 +62,8 @@ const (
 // so a rule naming geoip:us or geoip:de — which worked with Loyalsoldier's —
 // would make xray refuse the config.
 const (
-	geoipAsset   = "geoip-full.dat"
-	geositeAsset = "geosite.dat"
+	geoipReleaseFile   = "geoip-full.dat"
+	geositeReleaseFile = "geosite.dat"
 )
 
 // Asset is one downloadable file attached to a release.
@@ -423,10 +423,10 @@ func CoreAsset(r Release) (Asset, bool) {
 func GeoAssets(r Release) (geoip, geosite Asset, ok bool) {
 	for _, a := range r.Assets {
 		switch a.Name {
-		case geoipAsset:
+		case geoipReleaseFile:
 			geoip = a
 			geoip.Name = geoipName
-		case geositeAsset:
+		case geositeReleaseFile:
 			geosite = a
 			geosite.Name = geositeName
 		}
