@@ -16,15 +16,15 @@ jobs:
           go-version-file: go.mod
           check-latest: true
 
-      # The core the bundles ship: xray.MinVersion, read the way
+      # The core the bundles ship: xray.BundledVersion, read the way
       # scripts/deploy.sh reads it, and checked against the release's .dgst.
       # Its zip carries wintun.dll and the geo databases too.
       - name: Fetch the core
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $m = Select-String -Path internal/xray/runner.go -Pattern '^const MinVersion = "(.*)"$'
-          if (-not $m) { throw 'xray.MinVersion not found in internal/xray/runner.go' }
+          $m = Select-String -Path internal/xray/runner.go -Pattern '^const BundledVersion = "(.*)"$'
+          if (-not $m) { throw 'xray.BundledVersion not found in internal/xray/runner.go' }
           $version = $m.Matches[0].Groups[1].Value
           $url = "https://github.com/XTLS/Xray-core/releases/download/v$version/Xray-windows-64.zip"
           $zip = Join-Path $env:RUNNER_TEMP 'Xray-windows-64.zip'

@@ -16,15 +16,16 @@ jobs:
           go-version-file: go.mod
           check-latest: true
 
-      # The core is xray.MinVersion, read the way deploy.sh reads it and checked
-      # against the release's .dgst. Its zip carries wintun.dll and the geo
-      # databases too.
+      # The core is xray.BundledVersion, read the way deploy.sh reads it and
+      # checked against the release's .dgst; its zip carries wintun.dll too. The
+      # geo databases are the pair deploy.sh and the update screen install:
+      # XTLS/Xray-rules-dat's full geoip and geosite, not the core zip's lite.
       - name: Assemble the bundle
         run: |
           set -euo pipefail
           version="$(git describe --tags --always --dirty)"
-          core="$(sed -n 's/^const MinVersion = "\(.*\)"$/\1/p' internal/xray/runner.go)"
-          [ -n "$core" ] || { echo "xray.MinVersion not found in internal/xray/runner.go"; exit 1; }
+          core="$(sed -n 's/^const BundledVersion = "\(.*\)"$/\1/p' internal/xray/runner.go)"
+          [ -n "$core" ] || { echo "xray.BundledVersion not found in internal/xray/runner.go"; exit 1; }
           name="xray-runner-windows-$version"
           dir="dist/$name"
           mkdir -p "$dir/bin"
@@ -42,7 +43,21 @@ jobs:
             exit 1
           fi
           unzip -q "$tmp/core.zip" -d "$tmp/core"
-          cp "$tmp/core/xray.exe" "$tmp/core/wintun.dll" "$tmp/core/geoip.dat" "$tmp/core/geosite.dat" "$dir/bin/"
+          cp "$tmp/core/xray.exe" "$tmp/core/wintun.dll" "$dir/bin/"
+
+          geo="https://github.com/XTLS/Xray-rules-dat/releases/latest/download"
+          for pair in "geoip-full.dat geoip.dat" "geosite.dat geosite.dat"; do
+            read -r asset target <<<"$pair"
+            curl -fsSL -o "$tmp/$asset" "$geo/$asset"
+            curl -fsSL -o "$tmp/$asset.sha256sum" "$geo/$asset.sha256sum"
+            want="$(awk 'NR==1 {print $1}' "$tmp/$asset.sha256sum")"
+            got_geo="$(sha256sum "$tmp/$asset" | cut -d' ' -f1)"
+            if [ -z "$want" ] || [ "$want" != "$got_geo" ]; then
+              echo "SHA-256 mismatch for $asset: .sha256sum says '$want', file is '$got_geo'"
+              exit 1
+            fi
+            cp "$tmp/$asset" "$dir/bin/$target"
+          done
 
           # The licenses travel with the binaries they cover; the config comes
           # from the tracked template, never a working .env with real tokens.

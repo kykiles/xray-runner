@@ -515,6 +515,16 @@ func TestRunnerDrainsOutputBeforeWaitReturns(t *testing.T) {
 // TUN and split need 26.7.28: 26.3.27 — still what releases/latest points at —
 // has no TUN "gateway" and loops the tunnel into itself, and 26.6.27 is older
 // than the pinned core too. The whole major.minor.patch triple counts.
+// The core a bundle ships must itself pass the check TUN and split make.
+func TestBundledVersionMeetsMin(t *testing.T) {
+	if !MeetsMinVersion("Xray " + BundledVersion) {
+		t.Fatalf("BundledVersion %s is older than MinVersion %s", BundledVersion, MinVersion)
+	}
+	if _, ok := parseTriple(BundledVersion); !ok {
+		t.Fatalf("BundledVersion %q is not major.minor.patch", BundledVersion)
+	}
+}
+
 func TestMeetsMinVersion(t *testing.T) {
 	cases := map[string]bool{
 		"Xray 26.3.27 (Xray, Penetrates Everything.) abc (go1.26 windows/amd64)":     false,

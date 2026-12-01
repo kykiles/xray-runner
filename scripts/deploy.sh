@@ -8,11 +8,11 @@ XRAY_REPO="github.com/XTLS/Xray-core"
 # zip carries, so a bundle and an update hold the same lists.
 GEO_URL="https://github.com/XTLS/Xray-rules-dat/releases/latest/download"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# The bundled core is xray.MinVersion: one number for what a bundle ships and
-# what TUN and split demand. Not releases/latest — every v26 is a pre-release,
-# so latest is stuck on 26.3.27, whose TUN loops the tunnel into itself.
-XRAY_VERSION="$(sed -n 's/^const MinVersion = "\(.*\)"$/\1/p' "$SCRIPT_DIR/internal/xray/runner.go")"
-[ -n "$XRAY_VERSION" ] || { echo "xray.MinVersion not found in internal/xray/runner.go"; exit 1; }
+# The bundled core is xray.BundledVersion, the one CI tests against. Not
+# releases/latest — every v26 is a pre-release, so latest is stuck on 26.3.27,
+# whose TUN loops the tunnel into itself.
+XRAY_VERSION="$(sed -n 's/^const BundledVersion = "\(.*\)"$/\1/p' "$SCRIPT_DIR/internal/xray/runner.go")"
+[ -n "$XRAY_VERSION" ] || { echo "xray.BundledVersion not found in internal/xray/runner.go"; exit 1; }
 
 # === Menu ===
 echo "Select target OS:"

@@ -133,11 +133,16 @@ func Version(binary string) (string, error) {
 	return line, nil
 }
 
-// MinVersion is the oldest core TUN and split routing run on, and the core
-// scripts/deploy.sh pins into bundles — it reads this line, so keep its shape.
-// 26.3.27, which releases/latest still names, has no TUN "gateway" and loops
-// the tunnel into itself.
+// MinVersion is the oldest core TUN and split routing run on. 26.3.27, which
+// releases/latest still names, has no TUN "gateway" and loops the tunnel into
+// itself.
 const MinVersion = "26.7.28"
+
+// BundledVersion is the core scripts/deploy.sh and CI pin into bundles and test
+// against — they read this line, so keep its shape. It may be newer than
+// MinVersion: a core someone already has keeps working until it falls below
+// that.
+const BundledVersion = "26.11.9"
 
 // MeetsMinVersion reports whether a version line names a core at MinVersion or
 // newer, comparing the full major.minor.patch triple. An unreadable line is
