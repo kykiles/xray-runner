@@ -2,6 +2,7 @@ package subscription
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -22,6 +23,17 @@ func TestPanelInfo(t *testing.T) {
 	}
 	if want := "https://s3.ru1.storage.beget.cloud/8c412832c166-openhearted-lys/geoip.dat"; got.IPURL != want {
 		t.Errorf("IPURL = %q, want %q", got.IPURL, want)
+	}
+}
+
+// Happ also has routing/onadd (add and switch on); a ShadowNet panel serves it,
+// and missing it left that subscription on the core's databases, which lack
+// geosite:win-spy its rules name.
+func TestPanelInfoOnadd(t *testing.T) {
+	h := http.Header{}
+	h.Set("Routing", strings.Replace(happRouting, "/add/", "/onadd/", 1))
+	if got := panelInfo(h); got.GeoEmpty() {
+		t.Fatalf("onadd header not parsed: %+v", got)
 	}
 }
 

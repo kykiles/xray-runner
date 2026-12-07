@@ -1,7 +1,8 @@
 package subscription
 
 // A panel that builds configs for Happ ships its own geo databases. The
-// "routing" response header carries happ://routing/add/<base64 json>, and inside
+// "routing" response header carries happ://routing/add/<base64 json> (or
+// routing/onadd/), and inside
 // it the URLs of the geosite.dat/geoip.dat whose lists the rules name —
 // geosite:torrent, geosite:twitch-ads, geosite:whitelist, geoip:direct, none of
 // which exist in the XTLS/Xray-rules-dat build we install. Point xray at the panel's
@@ -28,7 +29,11 @@ type PanelInfo struct {
 // the other is no good: the rules name lists in both.
 func (p PanelInfo) GeoEmpty() bool { return p.SiteURL == "" || p.IPURL == "" }
 
+// happRoutingPrefix is routing/add; Happ also has routing/onadd (add and switch
+// on), and panels send either.
 const happRoutingPrefix = "happ://routing/add/"
+
+var happRoutingPrefixes = []string{happRoutingPrefix, "happ://routing/onadd/"}
 
 // panelInfo reads the headers a panel decorates its subscription with: the
 // title, and the database URLs inside the routing header. Anything unparseable,
@@ -37,7 +42,13 @@ const happRoutingPrefix = "happ://routing/add/"
 func panelInfo(header http.Header) PanelInfo {
 	info := PanelInfo{Title: decodeHeader(header.Get("Profile-Title"))}
 
-	payload, ok := strings.CutPrefix(strings.TrimSpace(header.Get("Routing")), happRoutingPrefix)
+	var payload string
+	ok := false
+	for _, prefix := range happRoutingPrefixes {
+		if payload, ok = strings.CutPrefix(strings.TrimSpace(header.Get("Routing")), prefix); ok {
+			break
+		}
+	}
 	if !ok {
 		return info
 	}
